@@ -3,7 +3,7 @@ import axios from 'axios';
 export const TOKEN_KEY = 'teachteam.token';
 
 export const api = axios.create({
-  baseURL: 'http://localhost:4000/api',
+  baseURL: 'http://localhost:4001/api',
 });
 
 api.interceptors.request.use((config) => {
