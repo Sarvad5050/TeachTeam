@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { FormEvent, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import AuthLayout from '../auth/AuthLayout';
 import { dashboardPathFor, useAuth } from '../auth/AuthContext';
 
 export default function SignIn() {
@@ -28,7 +29,7 @@ export default function SignIn() {
       navigate(dashboardPathFor(user.role), { replace: true });
     } catch (err) {
       if (axios.isAxiosError(err)) {
-        setError(err.response?.data?.error ?? 'Sign in failed.');
+        setError(humanize(err.response?.data?.error) ?? 'Sign in failed.');
       } else {
         setError('Sign in failed.');
       }
@@ -38,44 +39,99 @@ export default function SignIn() {
   }
 
   return (
-    <div style={styles.wrap}>
-      <h1>Sign in</h1>
-      <form onSubmit={onSubmit} style={styles.form}>
-        <label style={styles.label}>
-          Email
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            autoComplete="email"
-            required
-          />
-        </label>
-        <label style={styles.label}>
-          Password
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="current-password"
-            required
-          />
-        </label>
-        {error && <p style={styles.error}>{error}</p>}
-        <button type="submit" disabled={submitting}>
+    <AuthLayout
+      title="Welcome back"
+      subtitle="Sign in to your TeachTeam account."
+      footer={
+        <>
+          No account?{' '}
+          <Link to="/signup" className="font-medium text-brand-600 hover:text-brand-700">
+            Create one
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={onSubmit} className="space-y-5" noValidate>
+        <Field
+          label="Email"
+          type="email"
+          value={email}
+          onChange={setEmail}
+          autoComplete="email"
+          placeholder="you@uni.edu"
+        />
+        <Field
+          label="Password"
+          type="password"
+          value={password}
+          onChange={setPassword}
+          autoComplete="current-password"
+          placeholder="••••••••"
+        />
+        {error && <FormError message={error} />}
+        <button
+          type="submit"
+          disabled={submitting}
+          className="w-full rounded-xl bg-brand-600 px-4 py-2.5 text-white font-medium shadow-sm hover:bg-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:opacity-60 disabled:cursor-not-allowed transition"
+        >
           {submitting ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
-      <p>
-        No account? <Link to="/signup">Sign up</Link>
-      </p>
+    </AuthLayout>
+  );
+}
+
+function Field({
+  label,
+  type,
+  value,
+  onChange,
+  autoComplete,
+  placeholder,
+}: {
+  label: string;
+  type: string;
+  value: string;
+  onChange: (v: string) => void;
+  autoComplete?: string;
+  placeholder?: string;
+}) {
+  return (
+    <label className="block">
+      <span className="text-sm font-medium text-slate-700">{label}</span>
+      <input
+        type={type}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        autoComplete={autoComplete}
+        placeholder={placeholder}
+        required
+        className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-100 focus:outline-none transition"
+      />
+    </label>
+  );
+}
+
+function FormError({ message }: { message: string }) {
+  return (
+    <div
+      role="alert"
+      className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700"
+    >
+      {message}
     </div>
   );
 }
 
-const styles: Record<string, React.CSSProperties> = {
-  wrap: { maxWidth: 360, margin: '64px auto', fontFamily: 'system-ui' },
-  form: { display: 'flex', flexDirection: 'column', gap: 12 },
-  label: { display: 'flex', flexDirection: 'column', gap: 4 },
-  error: { color: 'crimson', margin: 0 },
-};
+function humanize(code?: string): string | undefined {
+  switch (code) {
+    case 'InvalidCredentials':
+      return 'Email or password is incorrect.';
+    case 'ValidationError':
+      return 'Please check the fields above.';
+    case undefined:
+      return undefined;
+    default:
+      return code;
+  }
+}
